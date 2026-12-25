@@ -1,0 +1,4 @@
+interface:
+  display_name: "RS Paper Audit"
+  short_description: "核查遥感论文的数据产品、精度矩阵与验证设计"
+  default_prompt: "请用 $rs-paper-audit 审查这篇遥感论文，按页列出证据与复算过程。"

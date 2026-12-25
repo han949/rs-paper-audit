@@ -1,0 +1,30 @@
+# RS Paper Audit · v0.1.0
+
+面向中英文遥感分类及变化制图论文的证据核查 Skill。由具备 PDF 阅读能力的 AI Agent 提取论断和判读验证设计，Python 离线检查产品属性、计数矩阵、样本总数及指标变化。无需单独配置模型 API。脚本单独读取 PDF 时只生成页索引，不能独立完成审稿。
+
+## 快速开始
+
+将 [skills/rs-paper-audit](skills/rs-paper-audit) 整个目录复制到 Codex 的 ~/.codex/skills/ 下。使用 Python 3.10+。PDF 索引依赖 PyMuPDF，数值核查只用标准库。原页可用 Poppler 渲染。
+
+~~~sh
+python -m pip install "pymupdf>=1.24"
+python skills/rs-paper-audit/scripts/audit.py skills/rs-paper-audit/references/example.json reports/demo
+python -m unittest discover -s tests
+~~~
+
+新会话中输入「请用 $rs-paper-audit 审查这篇遥感论文，给出原页证据、复算过程和需要补充的材料」，附 PDF。也可手工运行两步。
+
+~~~sh
+python skills/rs-paper-audit/scripts/audit.py paper.pdf private/paper
+# 按协议读原页制作 private/paper/case.json
+python skills/rs-paper-audit/scripts/audit.py private/paper/case.json private/paper
+~~~
+
+输出 index.json、逐页文本、report.md、findings.json。模型另写 review.md。[字段协议](skills/rs-paper-audit/references/protocol.md) · [模拟输入](skills/rs-paper-audit/references/example.json) · [模拟报告](examples/report.md)
+
+## 范围
+
+- 支持 GEE 的 COPERNICUS/S2、S2_HARMONIZED、S2_SR_HARMONIZED 及 Landsat 8/9 C02 T1 L2。以 2026-12-25 查阅的 [GEE 目录](https://developers.google.com/earth-engine/datasets/catalog) 为基准。只检查起始日、集合级别及部分原生波段。未做本地影像可用性、云量或代码复现。
+- 支持单次未加权计数的 OA、Cohen Kappa、分类别 PA、UA、F1、IoU。跳过权重不明、百分比及跨折矩阵。增幅检查同时核对百分点和相对百分比。样本同源不证明数据泄漏。
+- 4 篇目的抽样的开发期试用，非盲测，不报告检测率。模型提取和判读可能出错，原页复核必不可少。禁止将异常直接解释为研究不端。
+- private/、reports/ 默认排除在 Git 之外。不要提交未获许可的论文、逐页文本和真实审查记录。原始调研及远期设想见 [设计草案](docs/调研与设计.md)，以当前协议为准。

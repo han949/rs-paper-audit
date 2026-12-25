@@ -1,0 +1,8 @@
+private/
+__pycache__/
+*.pdf
+*.png
+.venv/
+reports/
+*.egg-info/
+.env

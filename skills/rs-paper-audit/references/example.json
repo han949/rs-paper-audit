@@ -1,0 +1,73 @@
+{
+  "title": "虚构示例 · 两类制图",
+  "source": "合成测试",
+  "products": [
+    {
+      "location": "p4",
+      "id": "COPERNICUS/S2_SR_HARMONIZED",
+      "window": [
+        "2016-01-01",
+        "2016-12-31"
+      ],
+      "level": "L2A",
+      "native_m": {
+        "B11": 10
+      }
+    }
+  ],
+  "matrices": [
+    {
+      "location": "p7 表3",
+      "basis": "counts",
+      "verified": true,
+      "reference": "cols",
+      "cells": [
+        [
+          90,
+          10
+        ],
+        [
+          5,
+          95
+        ]
+      ],
+      "rows": [
+        100,
+        100
+      ],
+      "cols": [
+        95,
+        105
+      ],
+      "total": 200,
+      "scores": {
+        "OA": "96.0",
+        "Kappa": "0.85",
+        "PA": [
+          "95",
+          "90"
+        ],
+        "UA": [
+          "90",
+          "95"
+        ],
+        "F1": [
+          "92.3",
+          null
+        ],
+        "IoU": [
+          "85.7",
+          null
+        ]
+      }
+    }
+  ],
+  "validation": [
+    {
+      "location": "p4",
+      "relation": "shared",
+      "evidence": "训练和验证都从同一版参考图抽样",
+      "followup": "需独立参考及分区清单，尚不能确认点位重合"
+    }
+  ]
+}
