@@ -35,12 +35,14 @@ def screen(out,ready):
                     if re.search(p,s,re.I):
                         pages[k].append(n)
                 for item in page.get_image_info(hashes=True):
-                    if min(item['width'],item['height'])>=220:
+                    box=pymupdf.Rect(item['bbox']) & page.rect
+                    if min(item['width'],item['height'])>=220 and box.get_area()>=0.012*page.rect.get_area():
                         images[item['digest'].hex()].add((q['folder'],n))
                 if n>1 and not re.search(r'(?im)^\s*(?:references|参考文献)\s*$',s):
                     for block in page.get_text('blocks'):
                         line=re.sub(r'\W','',block[4]).casefold()
-                        if len(line)>=180:
+                        boilerplate=line.startswith(('disclaimerpublisher','openaccessthisarticleislicensed')) or 'thisarticleisanopenaccessarticledistributed' in line
+                        if len(line)>=180 and not boilerplate:
                             texts[hashlib.sha256(line.encode()).hexdigest()].add((q['folder'],n))
         info=dict(pages=pages,topics=index.get('topics',[]),review_pages=[v['page'] for v in index['pages'] if v['review']],
                   retraction_metadata=q.get('is_retracted'),status='仅定位候选页，未判定真伪')
