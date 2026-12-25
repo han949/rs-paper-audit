@@ -82,7 +82,8 @@ def extra(case):
                 if k in v:
                     y=v[k]
                     bad=(x<0 or (k=='mae' and y<0) or abs(y)>x+(unit(x)+unit(y))/2)
-                    yield t,'R01',BAD if bad else OK,f"RMSE {x} 应不小于 |{k.upper()}| {abs(y)}"
+                    constraint='0 ≤ MAE ≤ RMSE' if k=='mae' else '|bias| ≤ RMSE'
+                    yield t,'R01',BAD if bad else OK,f"RMSE {x}，{k.upper()} {y}，核对 {constraint}"
             if 'r2' in v:
                 y=v['r2']
                 bad=x<0 or y>1 or (t.get('r2_kind')=='corr_squared' and y<0)
