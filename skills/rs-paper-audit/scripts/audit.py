@@ -7,16 +7,24 @@ import unicodedata
 from datetime import date
 from decimal import Decimal as D
 from pathlib import Path
+if __package__:
+    from .checks import extra, safe, compare_value, orientation, route, EDGE
+else:
+    from checks import extra, safe, compare_value, orientation, route, EDGE
 
 OK, BAD, ASK, RISK, SKIP = '核查一致','明确矛盾','证据不足','方法风险','未执行'
 ROOT = 'https://developers.google.com/earth-engine/datasets/catalog/'
 PRODUCTS = {
+    'COPERNICUS/S2_SR': ('2017-03-28','L2A'),
+    'LANDSAT/LT05/C02/T1_L2': ('1984-03-16','L2'),
+    'LANDSAT/LE07/C02/T1_L2': ('1999-05-28','L2'),
     'COPERNICUS/S2': ('2015-06-27','L1C'),
     'COPERNICUS/S2_HARMONIZED': ('2015-06-27','L1C'),
     'COPERNICUS/S2_SR_HARMONIZED': ('2017-03-28','L2A'),
     'LANDSAT/LC08/C02/T1_L2': ('2013-03-18','L2'),
     'LANDSAT/LC09/C02/T1_L2': ('2021-10-31','L2'),
 }
+ENDS={'LANDSAT/LT05/C02/T1_L2':'2012-05-05','LANDSAT/LE07/C02/T1_L2':'2024-01-19'}
 BANDS = {'B2':10,'B3':10,'B4':10,'B8':10,'B11':20,'B12':20}
 SNAPSHOT = '2026-12-25'
 
@@ -42,8 +50,9 @@ def audit(case):
             if b < a:
                 raise ValueError('观测结束日早于开始日')
             first = date.fromisoformat(start)
-            state = BAD if b < first else ASK if a < first or str(b)>SNAPSHOT else OK
-            emit('D01', state, f'{a} 至 {b}，目录始于 {start}。仅核对起始日，跨界须分期查景，未验证当地覆盖。')
+            end=ENDS.get(key)
+            state = BAD if b < first or (end and str(a)>end) else ASK if a < first or str(b)>(end or SNAPSHOT) else OK
+            emit('D01', state, f'{a} 至 {b}，目录始于 {start}，结束日 {end or "未限定"}。跨界须分期查景，未验证当地覆盖。')
         else:
             emit('D01', SKIP, '未指定直接观测日期')
         if p.get('level') and p['level'] not in ('L1C','L2A','L2'):
@@ -52,6 +61,8 @@ def audit(case):
             emit('D04', OK if p['level']==level else BAD,
                  f"原集合级别声称 {p['level']}，目录为 {level}。核对实际脚本及后续校正。")
         bands = BANDS if key.startswith('COPERNICUS') else {f'SR_B{i}':30 for i in range(1,8)}
+        if key in ENDS:
+            bands.pop('SR_B6')
         for band,m in p.get('native_m',{}).items():
             expected = bands.get(band)
             emit('D02', ASK if not expected else OK if expected==m else BAD,
@@ -94,10 +105,9 @@ def audit(case):
                 emit('M02', ASK, name+' 分母为零')
                 return
             x = D(num)*scale/den
-            match = abs(x-D(s))<=D(5).scaleb(D(s).as_tuple().exponent-1)
-            state = ASK if broken else OK if match else BAD if t.get('verified') is True else ASK
+            state = ASK if broken else safe(compare_value(x,D(s)),t)
             emit('M02',state,f'{name} 原报 {s}，复算 {x:.5f}（{num}/{den} × {scale}）'
-                 + ('' if match else '，超出末位半单位，复核舍入及统计口径'))
+                 + ('，检查截断或二次舍入' if state==EDGE else ''))
         scores = t.get('scores',{})
         if set(scores)-{'OA','Kappa','PA','UA','F1','IoU'}:
             raise ValueError('未知指标')
@@ -116,6 +126,11 @@ def audit(case):
                 pa,ua = (r[i],c[i]) if t.get('reference')=='rows' else (c[i],r[i])
                 num,den = {'PA':(d,pa),'UA':(d,ua),'F1':(2*d,r[i]+c[i]),'IoU':(d,r[i]+c[i]-d)}[k]
                 compare(f'{k}[{i+1}] %',num,den,s)
+        if not broken and orientation(t,r,c):
+            emit('M06',RISK,'互换 PA 与 UA 可解释已配对类别的差异，核对参考轴与指标表头，保留原值。')
+    for t,rule,state,detail in extra(case):
+        loc=t['location']
+        emit(rule,safe(state,t),detail)
     for t in case.get('changes',[]):
         loc = t['location']
         a,b,g = [D(t[k]) for k in ('before','after','gain')]
@@ -143,16 +158,20 @@ def audit(case):
 def inspect(pdf,folder):
     import pymupdf
     matches = []
+    topics=[]
     with pymupdf.open(pdf) as doc:
         for i,page in enumerate(doc,1):
             s = unicodedata.normalize('NFKC',page.get_text(sort=True))
             (folder/f'p{i}.txt').write_text(s,encoding='utf8')
             compact = re.sub(r'\s+','',s)
+            if i<=2:
+                topics.extend(route(compact))
             hits = list(dict.fromkeys(re.findall(
                 r'混淆矩阵|误差矩阵|验证样本|验证样点|总体精度|Kappa|confusionmatrix|errormatrix|overallaccuracy|trainingdata|validationdata|COPERNICUS/S2(?:_SR)?(?:_HARMONIZED)?|LANDSAT/LC0[89]/C02/T1_L2',
                 compact,re.I)))
+            hits.extend(dict.fromkeys(re.findall(r'RMSE|MAE|R[²2]=|转移矩阵|面积变化|生物量|面积减少|transitionmatrix|netchange|COPERNICUS/S2_SR\b|LANDSAT/(?:LT05|LE07)/C02/T1_L2',compact,re.I)))
             matches.append(dict(page=i,hits=hits,review=len(compact)<80))
-    return dict(sha256=hashlib.sha256(pdf.read_bytes()).hexdigest(),pages=matches)
+    return dict(sha256=hashlib.sha256(pdf.read_bytes()).hexdigest(),topics=list(dict.fromkeys(topics)),pages=matches)
 
 def main():
     ap = argparse.ArgumentParser()
@@ -167,7 +186,7 @@ def main():
     else:
         case = json.loads(f.read_text(encoding='utf-8-sig'))
         rows = audit(case)
-        data = dict(version='0.1.0',case=case,findings=rows)
+        data = dict(version='0.2.0',case=case,findings=rows)
         name = 'findings'
         lines = ['# '+case['title'],case.get('source',''),'仅核查列明事项。未核原始数据，不判断作者意图。']
         for row in rows:

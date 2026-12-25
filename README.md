@@ -1,4 +1,4 @@
-# RS Paper Audit · v0.1.0
+# RS Paper Audit · v0.2.0
 
 面向中英文遥感分类及变化制图论文的证据核查 Skill。由具备 PDF 阅读能力的 AI Agent 提取论断和判读验证设计，Python 离线检查产品属性、计数矩阵、样本总数及指标变化。无需单独配置模型 API。脚本单独读取 PDF 时只生成页索引，不能独立完成审稿。
 
@@ -24,7 +24,7 @@ python skills/rs-paper-audit/scripts/audit.py private/paper/case.json private/pa
 
 ## 范围
 
-- 支持 GEE 的 COPERNICUS/S2、S2_HARMONIZED、S2_SR_HARMONIZED 及 Landsat 8/9 C02 T1 L2。以 2026-12-25 查阅的 [GEE 目录](https://developers.google.com/earth-engine/datasets/catalog) 为基准。只检查起始日、集合级别及部分原生波段。未做本地影像可用性、云量或代码复现。
+- 支持 GEE 的 COPERNICUS/S2、S2_HARMONIZED、S2_SR_HARMONIZED 、S2_SR 及 Landsat 5/7/8/9 C02 T1 L2。以 2026-12-25 查阅的 [GEE 目录](https://developers.google.com/earth-engine/datasets/catalog) 为基准。检查起始日（5/7 也查结束日）、集合级别及部分原生波段。未做本地影像可用性、云量或代码复现。
 - 支持单次未加权计数的 OA、Cohen Kappa、分类别 PA、UA、F1、IoU。跳过权重不明、百分比及跨折矩阵。增幅检查同时核对百分点和相对百分比。样本同源不证明数据泄漏。
-- 4 篇目的抽样的开发期试用，非盲测，不报告检测率。模型提取和判读可能出错，原页复核必不可少。禁止将异常直接解释为研究不端。
+- 新增单类计数、参考轴诊断、跨章节一致性、回归指标约束、面积收支和转移矩阵核查。数值范围和重复陈述只提供有限证据。模型提取和判读可能出错，原页复核必不可少。禁止将异常直接解释为研究不端。
 - private/、reports/ 默认排除在 Git 之外。不要提交未获许可的论文、逐页文本和真实审查记录。原始调研及远期设想见 [设计草案](docs/调研与设计.md)，以当前协议为准。
