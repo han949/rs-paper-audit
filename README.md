@@ -6,13 +6,17 @@
 
 **Research integrity checks & publication tracking for remote sensing**
 
-[下载 V0.2.0](https://github.com/han949/rs-paper-audit/releases/tag/v0.2.0) · [快速开始](#快速开始) · [批量检索手册](skills/rs-paper-audit/references/library.md) · [核查清单](skills/rs-paper-audit/references/integrity.md) · [English](README.en.md)
+[V0.3 全文核查](skills/rs-paper-audit/references/fulltext.md) · [快速开始](#快速开始) · [批量检索手册](skills/rs-paper-audit/references/library.md) · [核查清单](skills/rs-paper-audit/references/integrity.md) · [English](README.en.md)
 
 </div>
 
 从一篇论文、作者姓名与单位，或一批本地 PDF 开始。RS Paper Audit 帮助研究者、审稿人和编辑追踪关联成果，获取开放全文，核对遥感数据与实验结果，并把每条疑点定位到**原文页码、表格和可复算的数字**。
 
-这是一个在本地运行的 AI Agent Skill。AI 阅读中英文论文并判断上下文，Python 执行检索、初筛和数值复算。**V0.2 按次运行**，不在后台持续监测作者。
+这是一个在本地运行的 AI Agent Skill。AI 阅读中英文论文并判断上下文，Python 执行检索、初筛和数值复算。**V0.3 按次运行**，不在后台持续监测作者。
+
+## V0.3 全文与跨论文核查
+
+单篇检查会生成数字索引，帮助逐对核对同一指标的不同表述、区间端点、面积收支和百分比分母。批量检查按论文对汇总参数序列、矩阵、相似图片及文本，提供可返回原文的页码和位置。[规则、输入示例与限制](skills/rs-paper-audit/references/fulltext.md)
 
 ## 从哪里开始
 
@@ -49,14 +53,14 @@ OpenAlex 可能漏收、拆分或误合并作者成果。核查覆盖范围时�
 | 分类与验证 | 样本总数、混淆矩阵、OA、Kappa、PA、UA、F1、IoU 能否互相推出？ | 支持单次未加权计数和部分单类指标。区分舍入、截断与表头方向 |
 | 回归与反演 | MAE、RMSE、偏差和 R² 是否满足数学约束？ | 有对应平方和时可重算标准 R²。取值合理不能证明模型有效 |
 | 面积与变化 | 起末面积、净变化、变化率与转移矩阵边际是否一致？ | 先统一区域、时段、单位和掩膜 |
-| 跨章节与跨论文 | 摘要和正文是否出现不同数字？多篇论文是否共用图片或长文本？ | 仅自动定位完全相同的嵌入图片和长文本块，需排除底图、版本与合法引用 |
+| 跨章节与跨论文 | 摘要和正文是否出现不同数字？多篇论文是否共用图片或长文本？ | 筛查相似图片、长文本块与数值序列，需排除底图、版本与合法引用 |
 | 样本独立性 | 训练集和测试集是否共享地点、样本或影像？ | 需提供授权样本清单。共享场景不直接证明数据泄漏 |
 
 **如何解读告警**　假设一张虚构的分类表含 200 个验证样本，对角线为 90 和 95，论文报告总体精度 96.0%。按未加权计数，正确分类 185 个，总体精度为 **92.5%**。复核时应先确认是否使用面积权重或跨折平均，再判断这 3.5 个百分点的差异需要怎样解释。[查看合成输入](skills/rs-paper-audit/references/example.json)
 
 ## 快速开始
 
-下载并解压 [V0.2.0](https://github.com/han949/rs-paper-audit/releases/tag/v0.2.0)，或克隆仓库。使用 Python 3.10 及以上版本，在项目根目录运行以下命令。
+解压项目包或克隆仓库。使用 Python 3.10 及以上版本，在项目根目录运行以下命令。
 
 ~~~sh
 python -m pip install "pymupdf>=1.24" "requests>=2.32"
@@ -103,7 +107,7 @@ python skills/rs-paper-audit/scripts/library.py ../rs-output/local --pdf /path/t
 ## 后续计划
 
 - 持续追踪新增论文、更正和撤稿公告，保留每次核查的版本差异。
-- 扩展跨论文实验数据与图表关联检查，增加区间上下限和多步舍入核查。
+- 探索局部图像复用与跨语言文本比对。
 - 汇总多篇论文的核查进度、待补材料与复核结论。
 
 [技能入口](skills/rs-paper-audit/SKILL.md) · [专业核查清单与依据](skills/rs-paper-audit/references/integrity.md) · [测试用例](tests) · [版本记录](https://github.com/han949/rs-paper-audit/releases)

@@ -6,6 +6,10 @@ import json
 import re
 import hashlib
 import pymupdf
+if __package__:
+    from .links import Links
+else:
+    from links import Links
 
 SIGNALS={
     'D 数据源与日期':r'Sentinel|Landsat|MODIS|GEDI|GF[- ]?\d|高分|传感器|COPERNICUS/',
@@ -20,6 +24,7 @@ SIGNALS={
 }
 
 def screen(out,ready):
+    links=Links()
     images=collections.defaultdict(set)
     texts=collections.defaultdict(set)
     flags=[]
@@ -29,6 +34,7 @@ def screen(out,ready):
         pages=collections.defaultdict(list)
         with pymupdf.open(q['file']) as doc:
             for page in doc:
+                links.add_page(q['folder'],page)
                 n=page.number+1
                 s=(d/f'p{n}.txt').read_text(encoding='utf8')
                 for k,p in SIGNALS.items():
@@ -66,10 +72,13 @@ def screen(out,ready):
                 result='输入指纹不符，跳过'
             else:
                 rows=audit(data)
-                (d/'findings.json').write_text(json.dumps(dict(version='0.2.0',case=data,findings=rows),ensure_ascii=False,indent=2),encoding='utf8')
+                links.add_case(q['folder'],data)
+                (d/'findings.json').write_text(json.dumps(dict(version='0.3.0',case=data,findings=rows),ensure_ascii=False,indent=2),encoding='utf8')
                 (d/'report.md').write_text('\n\n'.join('**{rule} · {status}** {location} {detail}'.format(**v) for v in rows),encoding='utf8')
                 result='[数值结果]('+d.name+'/report.md)'
         report.append(f"- {q['title']} · [候选页]({d.name}/triage.json) · {result}")
+    links.write(out)
+    report.insert(1,'[跨论文证据对照](links.md)')
     (out/'review-queue.md').write_text('\n\n'.join(report),encoding='utf8')
 
 if __name__=='__main__':

@@ -2,9 +2,11 @@
 
 **Research integrity checks and publication tracking for remote sensing**
 
-[中文主页](README.md) · [Download v0.2.0](https://github.com/han949/rs-paper-audit/releases/tag/v0.2.0) · [Skill](skills/rs-paper-audit/SKILL.md)
+[中文主页](README.md) · [V0.3 evidence protocol](skills/rs-paper-audit/references/fulltext.md) · [Skill](skills/rs-paper-audit/SKILL.md)
 
 Start with a paper, a researcher’s name and affiliation, or local PDFs. Follow related publications, collect open full texts and trace findings to specific pages, tables and calculations. The skill works with Chinese and English papers.
+
+V0.3 compares repeated values and range endpoints, checks reported denominators and groups similar images, text, matrices and numeric sequences by document pair. Check these leads against the original pages before drawing conclusions.
 
 ## One workflow, three entry points
 
