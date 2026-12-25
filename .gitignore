@@ -6,3 +6,25 @@ __pycache__/
 reports/
 *.egg-info/
 .env
+
+# Local review batches and source material belong outside this repository.
+*.PDF
+*.jpg
+*.jpeg
+*.webp
+*.tif
+*.tiff
+*.bmp
+*.zip
+*.csv
+*.xlsx
+*.jsonl
+*.sqlite
+*.json
+!skills/rs-paper-audit/references/example.json
+review-queue.md
+review.md
+report.md
+p[0-9]*.txt
+rs-output/
+review-output/
