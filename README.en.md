@@ -1,56 +1,50 @@
+<div align="center">
+
 # RS Paper Audit
 
 **Research integrity checks and publication tracking for remote sensing**
 
-[Download v0.3.0](https://github.com/han949/rs-paper-audit/releases/download/v0.3.0/rs-paper-audit-v0.3.0.zip) · [中文主页](README.md) · [V0.3 evidence protocol](skills/rs-paper-audit/references/fulltext.md) · [Skill](skills/rs-paper-audit/SKILL.md)
+[Install the skill](#quick-start) · [User guide](docs/guide.en.md) · [中文](README.md)
 
-Start with a paper, a researcher’s name and affiliation, or local PDFs. Follow related publications, collect open full texts and trace findings to specific pages, tables and calculations. The skill works with Chinese and English papers.
+</div>
 
-V0.3 compares repeated values and range endpoints, checks reported denominators and groups similar images, text, matrices and numeric sequences by document pair. Check these leads against the original pages before drawing conclusions.
+[![Find publications or provide local PDFs, compare numerical claims and figures, then review evidence on the original pages](https://raw.githubusercontent.com/han949/rs-paper-audit/main/docs/tracking.jpg)](docs/workflow.png)
 
-## One workflow, three entry points
+RS Paper Audit is a **Codex skill** for remote sensing papers in English and Chinese. Check local PDFs or use a title, DOI, or author and affiliation to find related publications and retrieve open full texts.
 
-| Start with | What happens |
-|---|---|
-| A DOI or exact title and an author | Resolve the author, retrieve indexed works and collect available open PDFs. |
-| A name and affiliation | Compare OpenAlex profiles. If the match is ambiguous, review the candidates before collecting papers. |
-| A PDF or folder | Index the local files and look for similar images, text, numeric sequences and count matrices across papers. |
+Each report pairs **page references and reported values with recalculations**. It explains what might account for a discrepancy and what evidence is still missing.
 
-The workflow runs on demand. OpenAlex can split or merge profiles and miss publications. Verify identity and check the listing status before drawing conclusions about coverage.
+## Quick start
 
-## Try the synthetic example
+Paste this request into Codex or [install manually](docs/guide.en.md#manual-installation). Start a new conversation after installation.
 
-Use Python 3.10 or later. Run these commands from the repository root.
+```text
+Use $skill-installer to install RS Paper Audit from the link below.
+https://github.com/han949/rs-paper-audit/tree/v0.3.0/skills/rs-paper-audit
+Ensure PyMuPDF>=1.24 and requests>=2.32 are available in Python 3.10 or later.
+```
 
-~~~sh
-python -m pip install "pymupdf>=1.24" "requests>=2.32"
-python skills/rs-paper-audit/scripts/audit.py skills/rs-paper-audit/references/example.json ../rs-output/demo
-~~~
+## Prompts
 
-Open `../rs-output/demo/report.md`. In the synthetic example, 185 of 200 samples were classified correctly. The unweighted accuracy is 92.5%, while the reported value is 96.0%. Check whether the paper used area weights or fold averages before interpreting the discrepancy.
+**Check a paper**
 
-## Use with Codex
+```text
+$rs-paper-audit Check satellite products against observation dates in this PDF.
+Recalculate accuracy from the confusion matrix and compare it with the abstract.
+```
 
-Copy the [skill folder](skills/rs-paper-audit) into `~/.codex/skills/`. Start a new session and attach a PDF or supply a public paper identifier.
+**Trace an author's publications**
 
-> Use $rs-paper-audit to identify the first author of this paper, check the affiliation and list related publications. Collect open PDFs, identify missing full texts and audit the available papers. Include page references and alternative explanations for each finding.
+```text
+$rs-paper-audit Find papers by [name] at [institution]. Ask me about ambiguous matches.
+Review available open PDFs and list the papers I need to provide.
+```
 
-## Build a review queue from the command line
+**Compare papers**
 
-Use a new, empty output directory outside the repository for each run.
+```text
+$rs-paper-audit Compare studies of different places or years in this folder.
+Look for similar maps and numerical sequences. Check for shared data sources.
+```
 
-~~~sh
-python skills/rs-paper-audit/scripts/library.py ../rs-output/by-paper --paper "Article title" --by "Author name"
-python skills/rs-paper-audit/scripts/library.py ../rs-output/by-name --name "Full name" --institution "University name"
-python skills/rs-paper-audit/scripts/library.py ../rs-output/local --pdf /path/to/papers
-~~~
-
-Read `summary.json` and `library.csv` for coverage, `manual.csv` for missing or uncertain files and `review-queue.md` for next steps. A failed download alone cannot establish that a paper is paywalled.
-
-Open `numbers.json` in each indexed paper’s folder for numeric context and candidate ranges or percentages. See `links.md` and `links.json` in the batch folder for cross-paper leads.
-
-The CLI indexes documents and flags leads. An agent or reviewer checks the original pages, prepares structured claims and interprets the calculations. Checks cover selected satellite products, confusion matrices, regression constraints, area changes, sample overlap and consistency across sections. See the [workflow](skills/rs-paper-audit/references/library.md), [evidence protocol](skills/rs-paper-audit/references/protocol.md) and [integrity checklist](skills/rs-paper-audit/references/integrity.md) in Chinese.
-
-## Responsible use
-
-A discrepancy alone cannot establish misconduct. Check source versions, captions, definitions, sampling design and plausible rounding effects. Keep author lists, real papers, screenshots and review records outside Git. Use synthetic examples for issues and contributions. Confirm that your AI environment is appropriate for confidential material.
+Author searches run on demand through OpenAlex and may miss publications. Discrepancies and similarities need human review and do not establish misconduct.
