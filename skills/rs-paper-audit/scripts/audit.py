@@ -9,8 +9,10 @@ from decimal import Decimal as D
 from pathlib import Path
 if __package__:
     from .checks import extra, safe, compare_value, orientation, route, EDGE
+    from .fulltext import multi, numeric_index
 else:
     from checks import extra, safe, compare_value, orientation, route, EDGE
+    from fulltext import multi, numeric_index
 
 OK, BAD, ASK, RISK, SKIP = '核查一致','明确矛盾','证据不足','方法风险','未执行'
 ROOT = 'https://developers.google.com/earth-engine/datasets/catalog/'
@@ -96,7 +98,7 @@ def audit(case):
                      f'{k} 原报 {t[k]}，格值求和 {v}' + ('。核对版面和原始记录。' if fail else ''))
         if broken:
             emit('M01', ASK, '边际不符，以下仅按印刷格值试算。先核原表，勿把衍生差异算作独立问题。')
-        def compare(name,num,den,s,scale=100):
+        def compare(name,num,den,s,scale=100,chain=None):
             if s is None:
                 return
             if type(s)!=str or not re.fullmatch(r'-?\d+(\.\d+)?',s):
@@ -106,8 +108,12 @@ def audit(case):
                 return
             x = D(num)*scale/den
             state = ASK if broken else safe(compare_value(x,D(s)),t)
+            reason=''
+            if state==BAD and chain is not None and compare_value(chain,D(s)) in (OK,EDGE):
+                state=EDGE
+                reason=f'；用原报 PA、UA 计算为 {chain:.5f}，可能有多步舍入'
             emit('M02',state,f'{name} 原报 {s}，复算 {x:.5f}（{num}/{den} × {scale}）'
-                 + ('，检查截断或二次舍入' if state==EDGE else ''))
+                 + (reason or ('，检查截断或二次舍入' if state==EDGE else '')))
         scores = t.get('scores',{})
         if set(scores)-{'OA','Kappa','PA','UA','F1','IoU'}:
             raise ValueError('未知指标')
@@ -125,7 +131,14 @@ def audit(case):
                 d = m[i][i]
                 pa,ua = (r[i],c[i]) if t.get('reference')=='rows' else (c[i],r[i])
                 num,den = {'PA':(d,pa),'UA':(d,ua),'F1':(2*d,r[i]+c[i]),'IoU':(d,r[i]+c[i]-d)}[k]
-                compare(f'{k}[{i+1}] %',num,den,s)
+                chain=None
+                if k=='F1' and pa and ua and t.get('reference') in ('rows','cols'):
+                    pair=[scores.get(key,[None]*n)[i] for key in ('PA','UA')]
+                    if None not in pair:
+                        u,v=map(D,pair)
+                        if u+v>0 and BAD not in (compare_value(D(100*d)/pa,u),compare_value(D(100*d)/ua,v)):
+                            chain=2*u*v/(u+v)
+                compare(f'{k}[{i+1}] %',num,den,s,chain=chain)
         if not broken and orientation(t,r,c):
             emit('M06',RISK,'互换 PA 与 UA 可解释已配对类别的差异，核对参考轴与指标表头，保留原值。')
     for t,rule,state,detail in extra(case):
@@ -149,6 +162,8 @@ def audit(case):
         state = OK if possible or relative else BAD if t.get('verified') is True else ASK
         emit('M04',state,f"{t['metric']} {a}% → {b}%，原报提升 {g}%，差 {b-a} 个百分点，相对变化 {(b-a)*100/a:.4f}%。"+
              ('至少一种解释相容。' if possible or relative else '两种口径均不符，请核对基线。'))
+    for rule,loc,state,detail in multi(case):
+        emit(rule,state,detail)
     for v in case.get('validation',[]):
         loc = v['location']
         state = {'shared':RISK,'overlap':RISK,'unknown':ASK,'separate':OK}[v['relation']]
@@ -160,6 +175,7 @@ def inspect(pdf,folder):
     matches = []
     topics=[]
     with pymupdf.open(pdf) as doc:
+        (folder/'numbers.json').write_text(json.dumps(numeric_index(doc),ensure_ascii=False),encoding='utf8')
         for i,page in enumerate(doc,1):
             s = unicodedata.normalize('NFKC',page.get_text(sort=True))
             (folder/f'p{i}.txt').write_text(s,encoding='utf8')
@@ -186,7 +202,7 @@ def main():
     else:
         case = json.loads(f.read_text(encoding='utf-8-sig'))
         rows = audit(case)
-        data = dict(version='0.2.0',case=case,findings=rows)
+        data = dict(version='0.3.0',case=case,findings=rows)
         name = 'findings'
         lines = ['# '+case['title'],case.get('source',''),'仅核查列明事项。未核原始数据，不判断作者意图。']
         for row in rows:

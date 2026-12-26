@@ -6,40 +6,26 @@
 
 **Research integrity checks & publication tracking for remote sensing**
 
-[下载 V0.2.0](https://github.com/han949/rs-paper-audit/releases/tag/v0.2.0) · [快速开始](#快速开始) · [批量检索手册](skills/rs-paper-audit/references/library.md) · [核查清单](skills/rs-paper-audit/references/integrity.md) · [English](README.en.md)
+[下载 V0.3.0](https://github.com/han949/rs-paper-audit/releases/download/v0.3.0/rs-paper-audit-v0.3.0.zip) · [快速开始](#快速开始) · [批量检索手册](skills/rs-paper-audit/references/library.md) · [核查清单](skills/rs-paper-audit/references/integrity.md) · [English](README.en.md)
 
 </div>
 
-从一篇论文、作者姓名与单位，或一批本地 PDF 开始。RS Paper Audit 帮助研究者、审稿人和编辑追踪关联成果，获取开放全文，核对遥感数据与实验结果，并把每条疑点定位到**原文页码、表格和可复算的数字**。
+从一篇论文、一位作者或一批本地 PDF 开始，追踪关联成果，获取开放全文，把核查中发现的疑点定位到**原文页码、表格和可复算的数字**。
 
-这是一个在本地运行的 AI Agent Skill。AI 阅读中英文论文并判断上下文，Python 执行检索、初筛和数值复算。**V0.2 按次运行**，不在后台持续监测作者。
-
-## 从哪里开始
-
-| 你手里有 | 让 Skill 做什么 | 你会得到 |
-|---|---|---|
-| 一篇论文的 DOI 或题名 | 指定一位署名作者，追踪其关联论文 | 作者候选、成果清单、开放全文和待补件列表 |
-| 姓名与工作单位 | 比对公开署名、机构和作者 ID | 身份匹配结果。存在歧义时先列候选，暂停合并 |
-| 一份 PDF 或整个文件夹 | 本地逐篇核查，跨论文筛查复用线索 | 原页证据、数值复算、待核事项及跨文档线索 |
+RS Paper Audit 是按需运行的 AI Agent Skill，支持中英文论文。AI 负责阅读原文、判断哪些数值可以比较，Python 负责检索、索引和复算。最终结论需要人工复核。
 
 ## 一站式追踪流程
 
-~~~mermaid
-flowchart TD
-    A[论文题名或 DOI] --> C[用 OpenAlex 核对作者身份]
-    B[姓名与单位] --> C
-    C --> D[按作者 ID 检索并去重]
-    D --> E[获取开放 PDF 并核对题名或 DOI]
-    D --> F[记录未取得全文的条目与原因]
-    F -->|使用者补充| G[本地 PDF]
-    E --> H[逐页索引与跨文档初筛]
-    G --> H
-    H --> I[AI 回查原页并提取可比数据]
-    I --> J[脚本复算与人工复核]
-    J --> K[逐篇证据报告与待补证清单]
-~~~
+![通过论文或作者检索开放全文，或直接导入本地 PDF。建立全文索引，复算数值并比对跨论文线索，回查原页后生成逐篇证据报告。](docs/workflow.svg)
 
-OpenAlex 可能漏收、拆分或误合并作者成果。核查覆盖范围时，请区分检索记录数、可读全文数与已完成核查数。没有开放直链或下载失败的条目会进入补件流程，不能据此认定论文付费或研究存在问题。
+**检索与补件**　作者有重名时先核对候选身份。OpenAlex 可能漏收或误合并成果，请分别统计检索记录、可读全文和已核查论文。未能获取的全文会列入补件清单，可用已获授权的 PDF 另建本地批次。
+
+## V0.3 新增核查
+
+- **全文数值一致性**　把摘要、正文、图表和结论中的同一指标放在一起，逐对比较数值及区间上下限，复算分项合计、净变化和百分比分母。
+- **跨论文关联**　按论文对列出相似图像、长文本、参数序列和计数矩阵。先核对研究区、共享数据、引用和版本，再解释相似之处。
+
+[查看输入示例、计算规则和适用范围](skills/rs-paper-audit/references/fulltext.md)
 
 ## 能核查什么
 
@@ -49,14 +35,14 @@ OpenAlex 可能漏收、拆分或误合并作者成果。核查覆盖范围时�
 | 分类与验证 | 样本总数、混淆矩阵、OA、Kappa、PA、UA、F1、IoU 能否互相推出？ | 支持单次未加权计数和部分单类指标。区分舍入、截断与表头方向 |
 | 回归与反演 | MAE、RMSE、偏差和 R² 是否满足数学约束？ | 有对应平方和时可重算标准 R²。取值合理不能证明模型有效 |
 | 面积与变化 | 起末面积、净变化、变化率与转移矩阵边际是否一致？ | 先统一区域、时段、单位和掩膜 |
-| 跨章节与跨论文 | 摘要和正文是否出现不同数字？多篇论文是否共用图片或长文本？ | 仅自动定位完全相同的嵌入图片和长文本块，需排除底图、版本与合法引用 |
+| 跨章节与跨论文 | 摘要和正文是否出现不同数字？多篇论文是否共用图片或长文本？ | 筛查相似图片、长文本块与数值序列，需排除底图、版本与合法引用 |
 | 样本独立性 | 训练集和测试集是否共享地点、样本或影像？ | 需提供授权样本清单。共享场景不直接证明数据泄漏 |
 
 **如何解读告警**　假设一张虚构的分类表含 200 个验证样本，对角线为 90 和 95，论文报告总体精度 96.0%。按未加权计数，正确分类 185 个，总体精度为 **92.5%**。复核时应先确认是否使用面积权重或跨折平均，再判断这 3.5 个百分点的差异需要怎样解释。[查看合成输入](skills/rs-paper-audit/references/example.json)
 
 ## 快速开始
 
-下载并解压 [V0.2.0](https://github.com/han949/rs-paper-audit/releases/tag/v0.2.0)，或克隆仓库。使用 Python 3.10 及以上版本，在项目根目录运行以下命令。
+[下载并解压 V0.3.0](https://github.com/han949/rs-paper-audit/releases/download/v0.3.0/rs-paper-audit-v0.3.0.zip) 或克隆仓库。使用 Python 3.10 及以上版本，在项目根目录运行以下命令。
 
 ~~~sh
 python -m pip install "pymupdf>=1.24" "requests>=2.32"
@@ -92,6 +78,8 @@ python skills/rs-paper-audit/scripts/library.py ../rs-output/local --pdf /path/t
 | 检索到了哪些论文，清单是否完整 | `library.csv`、`summary.json` |
 | 哪些全文需要补充，原因是什么 | `manual.csv` |
 | 哪些页面、图片或文本需要复查 | `review-queue.md`、`triage.json`、`leads.json` |
+| 全文数字、上下文及区间与占比候选 | 每篇目录中的 `numbers.json` |
+| 哪些论文之间存在关联线索 | `links.md`、`links.json` |
 | 每篇的计算过程与解释 | `report.md`、`findings.json` 和 Agent 撰写的 `review.md` |
 
 ## 科研诚信与数据保护

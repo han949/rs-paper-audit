@@ -2,9 +2,11 @@
 
 **Research integrity checks and publication tracking for remote sensing**
 
-[中文主页](README.md) · [Download v0.2.0](https://github.com/han949/rs-paper-audit/releases/tag/v0.2.0) · [Skill](skills/rs-paper-audit/SKILL.md)
+[Download v0.3.0](https://github.com/han949/rs-paper-audit/releases/download/v0.3.0/rs-paper-audit-v0.3.0.zip) · [中文主页](README.md) · [V0.3 evidence protocol](skills/rs-paper-audit/references/fulltext.md) · [Skill](skills/rs-paper-audit/SKILL.md)
 
 Start with a paper, a researcher’s name and affiliation, or local PDFs. Follow related publications, collect open full texts and trace findings to specific pages, tables and calculations. The skill works with Chinese and English papers.
+
+V0.3 compares repeated values and range endpoints, checks reported denominators and groups similar images, text, matrices and numeric sequences by document pair. Check these leads against the original pages before drawing conclusions.
 
 ## One workflow, three entry points
 
@@ -12,7 +14,7 @@ Start with a paper, a researcher’s name and affiliation, or local PDFs. Follow
 |---|---|
 | A DOI or exact title and an author | Resolve the author, retrieve indexed works and collect available open PDFs. |
 | A name and affiliation | Compare OpenAlex profiles. If the match is ambiguous, review the candidates before collecting papers. |
-| A PDF or folder | Index the local files and look for matching embedded images and long text blocks across papers. |
+| A PDF or folder | Index the local files and look for similar images, text, numeric sequences and count matrices across papers. |
 
 The workflow runs on demand. OpenAlex can split or merge profiles and miss publications. Verify identity and check the listing status before drawing conclusions about coverage.
 
@@ -44,6 +46,8 @@ python skills/rs-paper-audit/scripts/library.py ../rs-output/local --pdf /path/t
 ~~~
 
 Read `summary.json` and `library.csv` for coverage, `manual.csv` for missing or uncertain files and `review-queue.md` for next steps. A failed download alone cannot establish that a paper is paywalled.
+
+Open `numbers.json` in each indexed paper’s folder for numeric context and candidate ranges or percentages. See `links.md` and `links.json` in the batch folder for cross-paper leads.
 
 The CLI indexes documents and flags leads. An agent or reviewer checks the original pages, prepares structured claims and interprets the calculations. Checks cover selected satellite products, confusion matrices, regression constraints, area changes, sample overlap and consistency across sections. See the [workflow](skills/rs-paper-audit/references/library.md), [evidence protocol](skills/rs-paper-audit/references/protocol.md) and [integrity checklist](skills/rs-paper-audit/references/integrity.md) in Chinese.
 
