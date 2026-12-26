@@ -4,14 +4,15 @@
 
 ## Manual installation
 
-1. [Download the release archive](https://github.com/han949/rs-paper-audit/releases/download/v0.3.0/rs-paper-audit-v0.3.0.zip) and extract it. Copy the entire `skills/rs-paper-audit` directory into `~/.codex/skills/`, or `$CODEX_HOME/skills/` if you set `CODEX_HOME`.
+1. [Download the release archive](https://github.com/han949/rs-paper-audit/releases/download/v0.4.0/rs-paper-audit-v0.4.0.zip) and extract it. Copy the entire `skills/rs-paper-audit` directory into `~/.codex/skills/`, or `$CODEX_HOME/skills/` if you set `CODEX_HOME`.
 2. Install the dependencies in the Python 3.10 or later environment used by Codex.
 
 ```sh
 python -m pip install "pymupdf>=1.24" "requests>=2.32"
 ```
 
-3. Start a new conversation, attach a PDF you have permission to use, and enter `$rs-paper-audit Check this paper. Cite the pages and show your calculations.`
+3. To inspect XLSX formulas, also run `python -m pip install "openpyxl>=3.1"`.
+4. Start a new conversation, attach a PDF you have permission to use, and enter `$rs-paper-audit Check this paper. Cite the pages and show your calculations.`
 
 ## Choose the scope
 
@@ -21,6 +22,7 @@ python -m pip install "pymupdf>=1.24" "requests>=2.32"
 | A researcher and affiliation | Use the published name and institution. Resolve ambiguity with an ORCID, a known work or an OpenAlex author ID. |
 | Several papers | Point to the PDF folder and specify sites, years or models to compare. Local PDFs skip online discovery by default. |
 | Training and validation records | Supply authorized sample IDs, sites or coordinates to check for overlap. Shared imagery alone cannot establish leakage. |
+| Raw data or supplements | Supply an authorized CSV or XLSX file. Identify measured and simulated columns, units, scaling and the corresponding paper table. |
 
 Discovery runs on demand. OpenAlex can miss works or merge profiles. The skill tries public open-access links and lists missing or uncertain files. Review legally obtained PDFs in a new local batch. Track indexed records, readable PDFs and completed reviews separately.
 
@@ -40,6 +42,19 @@ Discovery runs on demand. OpenAlex can miss works or merge profiles. The skill t
 | Related claims | Compare results and range endpoints across sections and tables. Screen for similar images, text, parameter sequences and identical or transposed count matrices. |
 
 The [integrity checklist](../skills/rs-paper-audit/references/integrity.md) and [full-text protocol](../skills/rs-paper-audit/references/fulltext.md) give the detailed criteria in Chinese.
+
+## Data provenance
+
+| Available evidence | What the skill can check | What to confirm first |
+|---|---|---|
+| Sample sizes and statistics | Whether a single accuracy implies a possible integer count and whether a discrete mean and standard deviation can coexist | Effective sample size, equal weights, measurement increments and rounding. A planned split can differ from the realized sample size. |
+| Raw observations in CSV | Native coding increments, scaling and NDVI from paired red and near-infrared values | Date, pixel, processing stage and missing values. Resampling and spatial averaging can change these relationships. |
+| Independent matched controls | Whether a prespecified association between variables has weakened | Comparable sensors, noise, timing and spatial scales. |
+| XLSX with formulas | Direct calls to `RAND`, `RANDBETWEEN` and `RANDARRAY` | Check whether a formula feeds a reported measurement. Sampling, simulation and uncertainty estimation also use random numbers. |
+
+Attach the files and identify the columns to check. The [provenance protocol](../skills/rs-paper-audit/references/origins.md) in Chinese covers assumptions, evidence and limitations. A read-only scan of spreadsheet formulas produces `formulas.md` and `formulas.json`. Pasting values can remove the original formula.
+
+Statistical signals cannot identify how data were generated. Leave checks unresolved when precision or evidence is insufficient. Synthetic data can satisfy every tested condition.
 
 ## Command line and calculations
 

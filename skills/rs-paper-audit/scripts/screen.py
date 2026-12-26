@@ -8,8 +8,10 @@ import hashlib
 import pymupdf
 if __package__:
     from .links import Links
+    from .audit import audit, VERSION, ORIGIN_NOTE
 else:
     from links import Links
+    from audit import audit, VERSION, ORIGIN_NOTE
 
 SIGNALS={
     'D 数据源与日期':r'Sentinel|Landsat|MODIS|GEDI|GF[- ]?\d|高分|传感器|COPERNICUS/',
@@ -25,6 +27,12 @@ SIGNALS={
 
 def screen(out,ready):
     links=Links()
+    cases={}
+    for q in ready:
+        path=out/q['folder']/'case.json'
+        if path.exists():
+            cases[q['folder']]=json.loads(path.read_text(encoding='utf-8-sig'))
+    family=sum(t.get('kind')=='association' for c in cases.values() for t in c.get('origin_checks',[]))
     images=collections.defaultdict(set)
     texts=collections.defaultdict(set)
     flags=[]
@@ -63,18 +71,19 @@ def screen(out,ready):
     report=['# 本地筛查与复核队列','检查同一图幅、图例、版本、预印本和引用关系后再解释复用。撤稿标记须读原公告。']
     for q in ready:
         d=out/q['folder']
-        case=d/'case.json'
         result='待模型读原页'
-        if case.exists():
-            from audit import audit
-            data=json.loads(case.read_text(encoding='utf-8-sig'))
+        if q['folder'] in cases:
+            data=cases[q['folder']]
             if data.get('sha256')!=q['sha256']:
                 result='输入指纹不符，跳过'
             else:
+                if any(t.get('kind')=='association' for t in data.get('origin_checks',[])):
+                    data['association_tests']=max(family, data.get('association_tests',0))
                 rows=audit(data)
                 links.add_case(q['folder'],data)
-                (d/'findings.json').write_text(json.dumps(dict(version='0.3.0',case=data,findings=rows),ensure_ascii=False,indent=2),encoding='utf8')
-                (d/'report.md').write_text('\n\n'.join('**{rule} · {status}** {location} {detail}'.format(**v) for v in rows),encoding='utf8')
+                (d/'findings.json').write_text(json.dumps(dict(version=VERSION,case=data,findings=rows),ensure_ascii=False,indent=2),encoding='utf8')
+                note=ORIGIN_NOTE+'\n\n' if data.get('origin_checks') else ''
+                (d/'report.md').write_text(note+'\n\n'.join('**{rule} · {status}** {location} {detail}'.format(**v) for v in rows),encoding='utf8')
                 result='[数值结果]('+d.name+'/report.md)'
         report.append(f"- {q['title']} · [候选页]({d.name}/triage.json) · {result}")
     links.write(out)

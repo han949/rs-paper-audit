@@ -10,9 +10,17 @@ from pathlib import Path
 if __package__:
     from .checks import extra, safe, compare_value, orientation, route, EDGE
     from .fulltext import multi, numeric_index
+    from .origins import check_origins
+    from .random_formulas import write_workbook
 else:
     from checks import extra, safe, compare_value, orientation, route, EDGE
     from fulltext import multi, numeric_index
+    from origins import check_origins
+    from random_formulas import write_workbook
+
+VERSION = '0.4.0'
+ORIGIN_NOTE = ('来源核查只检验给定口径下的必要条件和预设关联。'
+               '不相容、统计线索或随机函数不能确定数据生成方式或认定科研不端。未触发也不证明真实。')
 
 OK, BAD, ASK, RISK, SKIP = '核查一致','明确矛盾','证据不足','方法风险','未执行'
 ROOT = 'https://developers.google.com/earth-engine/datasets/catalog/'
@@ -164,6 +172,7 @@ def audit(case):
              ('至少一种解释相容。' if possible or relative else '两种口径均不符，请核对基线。'))
     for rule,loc,state,detail in multi(case):
         emit(rule,state,detail)
+    out.extend(check_origins(case))
     for v in case.get('validation',[]):
         loc = v['location']
         state = {'shared':RISK,'overlap':RISK,'unknown':ASK,'separate':OK}[v['relation']]
@@ -196,15 +205,20 @@ def main():
     args = ap.parse_args()
     f,o = args.input,args.output
     o.mkdir(parents=True,exist_ok=True)
+    if f.suffix.lower()=='.xlsx':
+        write_workbook(f,o)
+        return
     if f.suffix.lower()=='.pdf':
         data = inspect(f,o)
         name = 'index'
     else:
         case = json.loads(f.read_text(encoding='utf-8-sig'))
         rows = audit(case)
-        data = dict(version='0.3.0',case=case,findings=rows)
+        data = dict(version=VERSION,case=case,findings=rows)
         name = 'findings'
         lines = ['# '+case['title'],case.get('source',''),'仅核查列明事项。未核原始数据，不判断作者意图。']
+        if case.get('origin_checks'):
+            lines.append(ORIGIN_NOTE)
         for row in rows:
             lines.append('**{rule} · {status}**　{location}　{detail}'.format(**row))
         (o/'report.md').write_text('\n\n'.join(lines)+'\n',encoding='utf8')

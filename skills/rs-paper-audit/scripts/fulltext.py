@@ -206,14 +206,36 @@ def range_pairs(values):
             yield dict(indices=[i,j],different='upper' if matches[0] else 'lower',verified=False)
 
 
+ORIGIN_MARKERS = {
+    'N01': r'\bn\s*=\s*\d|(?:validation|test|reference)\s+(?:samples?|points?|sites?)|验证样[点本]|实测样地',
+    'N02': r'\d\s*±\s*\d|standard deviation|标准差|\bmean\s*[\(\[]?SD\b',
+    'N03': r'\b(?:digital numbers?|DN|scale factor|quantization)\b|量化步长|缩放因子|测量精度',
+    'N04': r'\bNDVI\b|归一化植被指数',
+    'N06': r'\b(?:RAND(?:ARRAY|BETWEEN)?|runif|rnorm|randn|randint)\s*\('
+           r'|\b(?:np|numpy|random)\.random\b|\brandom number generator\b|随机数(?:生成|函数)',
+}
+
+
+def origin_candidates(text):
+    """Navigation only. Do not pool unrelated numbers or infer missing sample sizes."""
+    text = normalize(text)
+    for rule, pattern in ORIGIN_MARKERS.items():
+        hit = re.search(pattern, text, re.I)
+        if hit:
+            yield dict(rule=rule, context=text[max(0, hit.start()-55):hit.end()+55], verified=False)
+
+
 def numeric_index(doc):
     entries=[]
     groups={}
     candidates=[]
     intervals=[]
+    origins=[]
     for page in doc:
         for block in page.get_text('blocks'):
             if block[6]==0:
+                origins.extend(dict(page=page.number+1, block=block[5], **c)
+                               for c in origin_candidates(block[4]))
                 for pair in ranges(block[4]):
                     intervals.append(dict(location=f'p{page.number+1} block {block[5]}',**pair))
                 for c in share_candidates(block[4]):
@@ -222,6 +244,6 @@ def numeric_index(doc):
             for tag in item['tags']:
                 groups.setdefault(tag,[]).append(len(entries))
             entries.append(item)
-    return dict(entries=entries,groups=groups,share_candidates=candidates,
+    return dict(entries=entries,groups=groups,share_candidates=candidates,origin_candidates=origins,
                 intervals=intervals,range_candidates=list(range_pairs(intervals)),
                 mode='仅作定位。页码从1开始，groups 为 entries 的零基下标。占比试算假设各分项互斥完备，须核实。')
