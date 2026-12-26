@@ -50,5 +50,3 @@ The CLI indexes documents and flags leads. An agent or reviewer checks the origi
 ## Responsible use
 
 A discrepancy alone cannot establish misconduct. Check source versions, captions, definitions, sampling design and plausible rounding effects. Keep author lists, real papers, screenshots and review records outside Git. Use synthetic examples for issues and contributions. Confirm that your AI environment is appropriate for confidential material.
-
-Scheduled monitoring of new publications, corrections and retractions is planned for a future release.
